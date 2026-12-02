@@ -370,7 +370,7 @@ func TestChildEventFieldValidationIsExactForEveryEventKind(t *testing.T) {
 
 	now := time.Date(2036, 8, 11, 17, 30, 0, 0, time.UTC)
 	_, child, _ := internalChildDefinitions(t)
-	valid := map[EventKind]HistoryEventSpec{
+	valid := map[EventKind]HistoryEventSpec{ //nolint:exhaustive // the table lists only the child event kinds under test.
 		EventChildScheduled: {
 			Kind: EventChildScheduled, StepName: "child", Definition: child.Reference(),
 		},

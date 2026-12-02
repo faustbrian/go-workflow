@@ -29,6 +29,9 @@ func TestFairLeaseOrderRoundRobinsTenantsWithoutReorderingWithinTenant(t *testin
 	}
 	ordered := fairLeaseOrder(leases)
 	want := []string{"work-1", "work-3", "work-2", "work-4"}
+	if len(ordered) != len(want) {
+		t.Fatalf("fair order has %d leases, want %d", len(ordered), len(want))
+	}
 	for index, id := range want {
 		if ordered[index].Work().ID() != id {
 			t.Fatalf("fair order[%d] = %s, want %s", index, ordered[index].Work().ID(), id)
@@ -44,6 +47,9 @@ func TestFairLeaseOrderRoundRobinsTenantsWithoutReorderingWithinTenant(t *testin
 	}
 	ordered = fairLeaseOrder(shortTenantFirst)
 	want = []string{"short-1", "long-1", "long-2"}
+	if len(ordered) != len(want) {
+		t.Fatalf("short-first order has %d leases, want %d", len(ordered), len(want))
+	}
 	for index, id := range want {
 		if ordered[index].Work().ID() != id {
 			t.Fatalf("short-first order[%d] = %s, want %s", index, ordered[index].Work().ID(), id)

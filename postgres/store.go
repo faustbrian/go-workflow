@@ -477,6 +477,20 @@ func terminalArchiveTime(event workflow.HistoryEvent) *time.Time {
 		workflow.EventContinuedAsNew:
 		occurredAt := event.OccurredAt()
 		return &occurredAt
+	case workflow.EventInstanceStarted, workflow.EventInstancePaused, workflow.EventInstanceResumed,
+		workflow.EventCancellationRequested, workflow.EventDefinitionMigrated, workflow.EventActivityScheduled,
+		workflow.EventActivityAttemptStarted, workflow.EventActivityAttemptSucceeded,
+		workflow.EventActivityAttemptFailed, workflow.EventActivityAttemptUnknown,
+		workflow.EventActivityRetryScheduled, workflow.EventTimerScheduled, workflow.EventTimerFired,
+		workflow.EventSignalReceived, workflow.EventCompensationScheduled,
+		workflow.EventCompensationAttemptStarted, workflow.EventCompensationAttemptSucceeded,
+		workflow.EventCompensationAttemptFailed, workflow.EventCompensationAttemptUnknown,
+		workflow.EventCompensationRetryScheduled, workflow.EventCompensationManuallyResolved,
+		workflow.EventOperatorCommandRecorded, workflow.EventRaceWon, workflow.EventChildScheduled,
+		workflow.EventChildCompleted, workflow.EventChildFailed, workflow.EventChildStartAttempted,
+		workflow.EventChildStarted, workflow.EventChildStartFailed, workflow.EventChildStartUnknown,
+		workflow.EventChildStartRetryScheduled:
+		fallthrough
 	default:
 		return nil
 	}

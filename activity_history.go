@@ -138,6 +138,15 @@ func (instance *Instance) applyActivity(registry *Registry, event HistoryEvent) 
 		progress.status = ActivityProgressRetryWaiting
 		progress.dueAt = event.dueAt
 		instance.activities[event.stepName] = progress
+	case EventInstanceStarted, EventInstancePaused, EventInstanceResumed, EventCancellationRequested,
+		EventInstanceCancelled, EventInstanceCompleted, EventInstanceFailed, EventInstanceTerminated,
+		EventDefinitionMigrated, EventContinuedAsNew, EventTimerScheduled, EventTimerFired, EventSignalReceived,
+		EventCompensationScheduled, EventCompensationAttemptStarted, EventCompensationAttemptSucceeded,
+		EventCompensationAttemptFailed, EventCompensationAttemptUnknown, EventCompensationRetryScheduled,
+		EventCompensationManuallyResolved, EventOperatorCommandRecorded, EventRaceWon, EventChildScheduled,
+		EventChildCompleted, EventChildFailed, EventChildStartAttempted, EventChildStarted, EventChildStartFailed,
+		EventChildStartUnknown, EventChildStartRetryScheduled:
+		// Other values need no handling here.
 	}
 	return nil
 }

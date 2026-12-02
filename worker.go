@@ -453,6 +453,8 @@ func (worker *Worker) finalize(ctx context.Context, lease WorkLease, decision Wo
 		}
 		worker.observeLease(WorkerRetryScheduled, lease, nil)
 		return nil
+	case WorkDeadLetterDecision:
+		fallthrough
 	default:
 		failure, err := NewWorkFailure(WorkFailureSpec{
 			WorkID: lease.Work().ID(), Owner: lease.Owner(), Token: lease.Token(), FailedAt: now,

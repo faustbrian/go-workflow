@@ -102,6 +102,16 @@ func validChildEventFields(spec HistoryEventSpec) bool {
 	case EventChildStartRetryScheduled:
 		return spec.Attempt > 0 && spec.IdempotencyKey == "" && spec.DueAt.After(spec.OccurredAt) &&
 			spec.Code == "" && !spec.Retryable && len(spec.Data) == 0
+	case EventInstanceStarted, EventInstancePaused, EventInstanceResumed, EventCancellationRequested,
+		EventInstanceCancelled, EventInstanceCompleted, EventInstanceFailed, EventInstanceTerminated,
+		EventDefinitionMigrated, EventContinuedAsNew, EventActivityScheduled, EventActivityAttemptStarted,
+		EventActivityAttemptSucceeded, EventActivityAttemptFailed, EventActivityAttemptUnknown,
+		EventActivityRetryScheduled, EventTimerScheduled, EventTimerFired, EventSignalReceived,
+		EventCompensationScheduled, EventCompensationAttemptStarted, EventCompensationAttemptSucceeded,
+		EventCompensationAttemptFailed, EventCompensationAttemptUnknown, EventCompensationRetryScheduled,
+		EventCompensationManuallyResolved, EventOperatorCommandRecorded, EventRaceWon, EventChildScheduled,
+		EventChildCompleted, EventChildFailed:
+		// Other values need no handling here.
 	}
 	if spec.Attempt != 0 || spec.IdempotencyKey != "" || !spec.DueAt.IsZero() || spec.Retryable {
 		return false
@@ -141,6 +151,9 @@ func (instance *Instance) applyChild(registry *Registry, event HistoryEvent) err
 			if event.occurredAt.Before(progress.dueAt) {
 				return ErrInvalidTransition
 			}
+		case ChildSucceeded, ChildFailed, ChildStartRunning, ChildActive, ChildStartFailedStatus,
+			ChildStartUnknownStatus:
+			fallthrough
 		default:
 			return ErrInvalidTransition
 		}
@@ -184,6 +197,16 @@ func (instance *Instance) applyChild(registry *Registry, event HistoryEvent) err
 		}
 		progress.status = ChildStartRetryWaiting
 		progress.dueAt = event.dueAt
+	case EventInstanceStarted, EventInstancePaused, EventInstanceResumed, EventCancellationRequested,
+		EventInstanceCancelled, EventInstanceCompleted, EventInstanceFailed, EventInstanceTerminated,
+		EventDefinitionMigrated, EventContinuedAsNew, EventActivityScheduled, EventActivityAttemptStarted,
+		EventActivityAttemptSucceeded, EventActivityAttemptFailed, EventActivityAttemptUnknown,
+		EventActivityRetryScheduled, EventTimerScheduled, EventTimerFired, EventSignalReceived,
+		EventCompensationScheduled, EventCompensationAttemptStarted, EventCompensationAttemptSucceeded,
+		EventCompensationAttemptFailed, EventCompensationAttemptUnknown, EventCompensationRetryScheduled,
+		EventCompensationManuallyResolved, EventOperatorCommandRecorded, EventRaceWon, EventChildScheduled,
+		EventChildCompleted, EventChildFailed:
+		fallthrough
 	default:
 		if !childTerminalOutcomeAllowed(progress.status) || len(event.data) > int(step.ResultLimit) {
 			return ErrInvalidTransition

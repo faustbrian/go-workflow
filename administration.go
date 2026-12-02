@@ -211,6 +211,8 @@ func instanceSelectionMatches(selection InstanceListSelection, item InstanceReco
 		return item.archivedAt.IsZero()
 	case ListArchivedInstances:
 		return !item.archivedAt.IsZero()
+	case ListAllInstances:
+		fallthrough
 	default:
 		return true
 	}

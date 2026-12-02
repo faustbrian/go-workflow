@@ -3,6 +3,16 @@
 All notable changes are documented here. The format follows Keep a Changelog,
 and releases use Semantic Versioning.
 
+## Unreleased
+
+### Changed
+
+- List every enum value explicitly in the history, child, compensation,
+  definition, orchestration, operator, store and worker switches for the
+  Golib lint floor. Workflow behavior is unchanged.
+- Name `ListAllInstances` explicitly in the administration instance
+  selection switch; it still matches every instance, as before.
+
 ## 3.0.1 - 2026-10-22
 
 ### Changed

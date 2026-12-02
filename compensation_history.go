@@ -96,6 +96,15 @@ func validCompensationEventFields(spec HistoryEventSpec) bool {
 	case EventCompensationRetryScheduled:
 		return spec.Attempt > 0 && spec.IdempotencyKey == "" && spec.DueAt.After(spec.OccurredAt) &&
 			spec.Code == "" && !spec.Retryable && len(spec.Data) == 0
+	case EventInstanceStarted, EventInstancePaused, EventInstanceResumed, EventCancellationRequested,
+		EventInstanceCancelled, EventInstanceCompleted, EventInstanceFailed, EventInstanceTerminated,
+		EventDefinitionMigrated, EventContinuedAsNew, EventActivityScheduled, EventActivityAttemptStarted,
+		EventActivityAttemptSucceeded, EventActivityAttemptFailed, EventActivityAttemptUnknown,
+		EventActivityRetryScheduled, EventTimerScheduled, EventTimerFired, EventSignalReceived,
+		EventCompensationManuallyResolved, EventOperatorCommandRecorded, EventRaceWon, EventChildScheduled,
+		EventChildCompleted, EventChildFailed, EventChildStartAttempted, EventChildStarted, EventChildStartFailed,
+		EventChildStartUnknown, EventChildStartRetryScheduled:
+		fallthrough
 	default:
 		return spec.Attempt == 0 && spec.IdempotencyKey == "" && spec.DueAt.IsZero() &&
 			stableName.MatchString(spec.Code) && !spec.Retryable
@@ -187,6 +196,16 @@ func (instance *Instance) applyCompensation(registry *Registry, event HistoryEve
 			progress.status = CompensationSucceeded
 		case EventCompensationAttemptFailed:
 			progress.status = CompensationFailed
+		case EventInstanceStarted, EventInstancePaused, EventInstanceResumed, EventCancellationRequested,
+			EventInstanceCancelled, EventInstanceCompleted, EventInstanceFailed, EventInstanceTerminated,
+			EventDefinitionMigrated, EventContinuedAsNew, EventActivityScheduled, EventActivityAttemptStarted,
+			EventActivityAttemptSucceeded, EventActivityAttemptFailed, EventActivityAttemptUnknown,
+			EventActivityRetryScheduled, EventTimerScheduled, EventTimerFired, EventSignalReceived,
+			EventCompensationScheduled, EventCompensationAttemptStarted, EventCompensationAttemptUnknown,
+			EventCompensationRetryScheduled, EventCompensationManuallyResolved, EventOperatorCommandRecorded,
+			EventRaceWon, EventChildScheduled, EventChildCompleted, EventChildFailed, EventChildStartAttempted,
+			EventChildStarted, EventChildStartFailed, EventChildStartUnknown, EventChildStartRetryScheduled:
+			fallthrough
 		default:
 			progress.status = CompensationUnknown
 		}
@@ -228,6 +247,15 @@ func (instance *Instance) applyCompensation(registry *Registry, event HistoryEve
 		progress.code = event.code
 		progress.retryable = false
 		instance.compensations[event.stepName] = progress
+	case EventInstanceStarted, EventInstancePaused, EventInstanceResumed, EventCancellationRequested,
+		EventInstanceCancelled, EventInstanceCompleted, EventInstanceFailed, EventInstanceTerminated,
+		EventDefinitionMigrated, EventContinuedAsNew, EventActivityScheduled, EventActivityAttemptStarted,
+		EventActivityAttemptSucceeded, EventActivityAttemptFailed, EventActivityAttemptUnknown,
+		EventActivityRetryScheduled, EventTimerScheduled, EventTimerFired, EventSignalReceived,
+		EventOperatorCommandRecorded, EventRaceWon, EventChildScheduled, EventChildCompleted, EventChildFailed,
+		EventChildStartAttempted, EventChildStarted, EventChildStartFailed, EventChildStartUnknown,
+		EventChildStartRetryScheduled:
+		// Other values need no handling here.
 	}
 	return nil
 }

@@ -65,6 +65,17 @@ func validWaitEventFields(spec HistoryEventSpec) bool {
 		return spec.IdempotencyKey == "" && spec.DueAt.After(spec.OccurredAt) && len(spec.Data) == 0
 	case EventTimerFired:
 		return spec.IdempotencyKey == "" && spec.DueAt.IsZero() && len(spec.Data) == 0
+	case EventInstanceStarted, EventInstancePaused, EventInstanceResumed, EventCancellationRequested,
+		EventInstanceCancelled, EventInstanceCompleted, EventInstanceFailed, EventInstanceTerminated,
+		EventDefinitionMigrated, EventContinuedAsNew, EventActivityScheduled, EventActivityAttemptStarted,
+		EventActivityAttemptSucceeded, EventActivityAttemptFailed, EventActivityAttemptUnknown,
+		EventActivityRetryScheduled, EventSignalReceived, EventCompensationScheduled,
+		EventCompensationAttemptStarted, EventCompensationAttemptSucceeded, EventCompensationAttemptFailed,
+		EventCompensationAttemptUnknown, EventCompensationRetryScheduled, EventCompensationManuallyResolved,
+		EventOperatorCommandRecorded, EventRaceWon, EventChildScheduled, EventChildCompleted, EventChildFailed,
+		EventChildStartAttempted, EventChildStarted, EventChildStartFailed, EventChildStartUnknown,
+		EventChildStartRetryScheduled:
+		fallthrough
 	default:
 		return instanceIDPattern.MatchString(spec.IdempotencyKey) && spec.DueAt.IsZero()
 	}
