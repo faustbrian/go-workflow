@@ -59,6 +59,8 @@ func (commitError *StoreCommitError) Error() string {
 		return "workflow transition did not commit"
 	case StoreCommitCommitted:
 		return "workflow transition committed before a later failure"
+	case StoreCommitUnknown:
+		fallthrough
 	default:
 		return "workflow transition commit outcome is unknown"
 	}

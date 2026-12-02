@@ -154,6 +154,8 @@ func applyLifecycleModel(state lifecycleModelState, command lifecycleModelComman
 			return state, false
 		}
 		next.status = workflow.StatusContinuedAsNew
+	case lifecycleModelCommandCount:
+		fallthrough
 	default:
 		return state, false
 	}
@@ -194,6 +196,8 @@ func lifecycleModelEvent(
 		spec.Kind = workflow.EventContinuedAsNew
 		spec.Definition = definitions["2"]
 		spec.SuccessorID = "model-successor"
+	case lifecycleModelCommandCount:
+		fallthrough
 	default:
 		t.Fatalf("construct unknown lifecycle model command %d", command)
 	}

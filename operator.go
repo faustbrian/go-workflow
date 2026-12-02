@@ -259,6 +259,8 @@ func validOperatorLifecycleState(status InstanceStatus, action OperatorAction) b
 		return status == StatusRunning || status == StatusPaused
 	case OperatorTerminate:
 		return status == StatusRunning || status == StatusPaused || status == StatusCancelling
+	case OperatorRetryActivity, OperatorCompensate, OperatorResolveCompensation, OperatorApprove:
+		fallthrough
 	default:
 		return false
 	}

@@ -674,6 +674,15 @@ func validActivityEventFields(spec HistoryEventSpec) bool {
 	case EventActivityAttemptUnknown:
 		return spec.Attempt > 0 && spec.IdempotencyKey == "" && spec.DueAt.IsZero() &&
 			stableName.MatchString(spec.Code) && !spec.Retryable
+	case EventInstanceStarted, EventInstancePaused, EventInstanceResumed, EventCancellationRequested,
+		EventInstanceCancelled, EventInstanceCompleted, EventInstanceFailed, EventInstanceTerminated,
+		EventDefinitionMigrated, EventContinuedAsNew, EventActivityRetryScheduled, EventTimerScheduled,
+		EventTimerFired, EventSignalReceived, EventCompensationScheduled, EventCompensationAttemptStarted,
+		EventCompensationAttemptSucceeded, EventCompensationAttemptFailed, EventCompensationAttemptUnknown,
+		EventCompensationRetryScheduled, EventCompensationManuallyResolved, EventOperatorCommandRecorded,
+		EventRaceWon, EventChildScheduled, EventChildCompleted, EventChildFailed, EventChildStartAttempted,
+		EventChildStarted, EventChildStartFailed, EventChildStartUnknown, EventChildStartRetryScheduled:
+		fallthrough
 	default: // The bounded activity-kind check makes this retry scheduling.
 		return spec.Attempt > 0 && spec.IdempotencyKey == "" && spec.DueAt.After(spec.OccurredAt) &&
 			spec.Code == "" && !spec.Retryable && len(spec.Data) == 0

@@ -285,6 +285,8 @@ func validateDefinition(spec DefinitionSpec) error {
 			switch kind {
 			case StepParallel, StepJoin, StepRace:
 				return invalidDefinition("step.branch")
+			case StepActivity, StepSignal, StepTimer, StepChild, StepApproval:
+				// Other values need no handling here.
 			}
 		}
 	}
@@ -339,6 +341,8 @@ func validateOrchestrationControlFlow(steps []StepSpec, kinds map[string]StepKin
 				}
 			}
 			joined[owner] = struct{}{}
+		case StepActivity, StepSignal, StepTimer, StepChild, StepApproval:
+			// Other values need no handling here.
 		}
 	}
 	return nil

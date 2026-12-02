@@ -573,7 +573,7 @@ func TestClaimRejectsCorruptDurableWork(t *testing.T) {
 			row := append([]any(nil), valid...)
 			test.mutate(row)
 			_, err := scanWorkLease(&fakeRow{values: row}, "worker-1", now)
-			if test.exactType && err != ErrCorruptStore {
+			if test.exactType && err != ErrCorruptStore { //nolint:errorlint // exactType cases assert the unwrapped corruption sentinel
 				t.Fatalf("primitive corruption error = %v", err)
 			}
 			if !test.exactType && !errors.Is(err, ErrCorruptStore) {

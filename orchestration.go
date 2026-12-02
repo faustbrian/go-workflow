@@ -351,6 +351,8 @@ func orchestrationBranchMembers(steps []StepSpec) map[string]struct{} {
 	for _, step := range steps {
 		switch step.Kind {
 		case StepParallel, StepRace:
+		case StepActivity, StepSignal, StepTimer, StepChild, StepJoin, StepApproval:
+			fallthrough
 		default:
 			continue
 		}
@@ -365,6 +367,8 @@ func orchestrationBranchLeaf(kind StepKind) bool {
 	switch kind {
 	case StepParallel, StepJoin, StepRace:
 		return false
+	case StepActivity, StepSignal, StepTimer, StepChild, StepApproval:
+		fallthrough
 	default:
 		return true
 	}

@@ -623,27 +623,42 @@ func (row *fakeRow) Scan(destinations ...any) error {
 	if row.err != nil {
 		return row.err
 	}
-	for index, value := range row.values {
-		switch destination := destinations[index].(type) {
+	if len(destinations) < len(row.values) {
+		panic("fake row has fewer destinations than values")
+	}
+	for index, target := range destinations {
+		if index == len(row.values) {
+			break
+		}
+		value := row.values[index]
+		switch destination := target.(type) {
 		case *string:
-			*destination = value.(string)
+			assignFake(destination, value.(string))
 		case *int64:
-			*destination = value.(int64)
+			assignFake(destination, value.(int64))
 		case *int16:
-			*destination = value.(int16)
+			assignFake(destination, value.(int16))
 		case *bool:
-			*destination = value.(bool)
+			assignFake(destination, value.(bool))
 		case *time.Time:
-			*destination = value.(time.Time)
+			assignFake(destination, value.(time.Time))
 		case **time.Time:
-			*destination = value.(*time.Time)
+			assignFake(destination, value.(*time.Time))
 		case *[]byte:
-			*destination = append([]byte(nil), value.([]byte)...)
+			assignFake(destination, append([]byte(nil), value.([]byte)...))
 		default:
 			panic("unsupported fake row destination")
 		}
 	}
 	return nil
+}
+
+// assignFake stores value through a fake scan destination.
+func assignFake[T any](destination *T, value T) {
+	if destination == nil {
+		panic("nil fake row destination")
+	}
+	*destination = value
 }
 
 type fakeRows struct {

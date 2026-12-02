@@ -310,6 +310,8 @@ func NewChildStartAttemptOutcome(spec ChildStartAttemptOutcomeSpec) (Transition,
 		kind = EventChildStartFailed
 	case ChildStartUnknown:
 		kind = EventChildStartUnknown
+	case ChildStarted:
+		// Other values need no handling here.
 	}
 	event, err := NewHistoryEvent(HistoryEventSpec{
 		Sequence: spec.Instance.sequence + 1, InstanceID: spec.Instance.id, Kind: kind,
