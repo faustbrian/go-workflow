@@ -50,11 +50,11 @@ func Example_durableCompensationRecovery() {
 		LeaseDuration: 5 * time.Minute, RenewEvery: time.Minute, PollInterval: time.Second,
 		FinalizeTimeout: 5 * time.Second,
 		Processor: processorByKind{
-			workflow.WorkActivity: must(workflow.NewActivityWorkProcessor(workflow.ActivityWorkProcessorConfig{
+			activity: must(workflow.NewActivityWorkProcessor(workflow.ActivityWorkProcessorConfig{
 				Store: store, Definitions: definitions, Activities: activities,
 				Clock: clock, PageSize: 16, MaxHistoryEvents: 64,
 			})),
-			workflow.WorkCompensation: must(workflow.NewCompensationWorkProcessor(workflow.CompensationWorkProcessorConfig{
+			compensation: must(workflow.NewCompensationWorkProcessor(workflow.CompensationWorkProcessorConfig{
 				Store: store, Definitions: definitions, Compensations: compensations,
 				Clock: clock, PageSize: 16, MaxHistoryEvents: 64,
 			})),
@@ -127,15 +127,25 @@ func Example_durableCompensationRecovery() {
 	// audited operator actions: 2
 }
 
-// processorByKind routes leased work to the processor for its kind.
-type processorByKind map[workflow.WorkKind]workflow.WorkProcessor
+// processorByKind routes leased work to the processor for its kind. The
+// recipe schedules only activities and compensations, so every other kind is
+// rejected by name; a new work kind fails lint until it is routed here.
+type processorByKind struct {
+	activity     workflow.WorkProcessor
+	compensation workflow.WorkProcessor
+}
 
 func (processors processorByKind) Process(ctx context.Context, lease workflow.WorkLease) (workflow.WorkDecision, error) {
-	processor, exists := processors[lease.Work().Kind()]
-	if !exists {
-		return workflow.WorkDecision{}, fmt.Errorf("no processor for %s work", lease.Work().Kind())
+	switch kind := lease.Work().Kind(); kind {
+	case workflow.WorkActivity:
+		return processors.activity.Process(ctx, lease)
+	case workflow.WorkCompensation:
+		return processors.compensation.Process(ctx, lease)
+	case workflow.WorkTimer, workflow.WorkChild, workflow.WorkPublication, workflow.WorkReconciliation:
+		return workflow.WorkDecision{}, fmt.Errorf("no processor for %s work", kind)
+	default:
+		return workflow.WorkDecision{}, fmt.Errorf("no processor for %s work", kind)
 	}
-	return processor.Process(ctx, lease)
 }
 
 func must[T any](value T, err error) T {
