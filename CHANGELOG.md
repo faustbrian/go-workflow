@@ -5,6 +5,8 @@ and releases use Semantic Versioning.
 
 ## Unreleased
 
+## 3.1.0 - 2026-12-15
+
 ### Added
 
 - Add the `workflowtest` package: an in-memory `Store` implementing
