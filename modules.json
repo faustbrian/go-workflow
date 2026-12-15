@@ -31,6 +31,18 @@
           "coverage_required": true,
           "build_required": true,
           "build_tags": []
+        },
+        {
+          "module_directory": ".",
+          "directory": "workflowtest",
+          "name": "workflowtest",
+          "import_path": "github.com/faustbrian/go-workflow/v3/workflowtest",
+          "kind": "test support",
+          "production": false,
+          "executable": true,
+          "coverage_required": false,
+          "build_required": true,
+          "build_tags": []
         }
       ],
       "purpose": "`workflow` provides explicit building blocks for durable business workflows and sagas. Definitions have stable names and immutable versions, and instances are expected to persist the exact definition name, version, and fingerprint that created them.",
@@ -102,7 +114,8 @@
         ],
         "package_selection": {
           "github.com/faustbrian/go-workflow/v3": "Use for immutable workflow definitions, durable history and transition contracts, deterministic orchestration, bounded workers, lifecycle commands, and reconciliation semantics.",
-          "github.com/faustbrian/go-workflow/v3/postgres": "Use for pgx-backed atomic workflow transitions, history, due work, fencing, reconciliation, and audited dead-letter administration."
+          "github.com/faustbrian/go-workflow/v3/postgres": "Use for pgx-backed atomic workflow transitions, history, due work, fencing, reconciliation, and audited dead-letter administration.",
+          "github.com/faustbrian/go-workflow/v3/workflowtest": "Use in tests for an in-memory store, a manual clock and a harness that drives definitions through the production worker and processors."
         },
         "lifecycle_status": "active",
         "maturity": "stable",
@@ -136,7 +149,8 @@
         ],
         "companions": [
           "github.com/faustbrian/go-state-machine",
-          "github.com/faustbrian/go-temporal"
+          "github.com/faustbrian/go-temporal",
+          "github.com/faustbrian/go-workflow/v3/workflowtest"
         ],
         "supported_go": {
           "minimum": "1.27.0",

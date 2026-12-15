@@ -1,0 +1,212 @@
+package workflow
+
+import "testing"
+
+func TestEnumStringNamesAreStableAndDistinct(t *testing.T) {
+	tests := map[string][]struct {
+		got  string
+		want string
+	}{
+		"ExecutionMode": {
+			{got: Orchestration.String(), want: "orchestration"},
+			{got: Choreography.String(), want: "choreography"},
+			{got: ExecutionMode(0).String(), want: ""},
+			{got: ExecutionMode(255).String(), want: ""},
+		},
+		"StepKind": {
+			{got: StepActivity.String(), want: "activity"},
+			{got: StepSignal.String(), want: "signal"},
+			{got: StepTimer.String(), want: "timer"},
+			{got: StepChild.String(), want: "child"},
+			{got: StepParallel.String(), want: "parallel"},
+			{got: StepJoin.String(), want: "join"},
+			{got: StepRace.String(), want: "race"},
+			{got: StepApproval.String(), want: "approval"},
+			{got: StepKind(0).String(), want: ""},
+			{got: StepKind(255).String(), want: ""},
+		},
+		"EventKind": {
+			{got: EventInstanceStarted.String(), want: "instance-started"},
+			{got: EventInstancePaused.String(), want: "instance-paused"},
+			{got: EventInstanceResumed.String(), want: "instance-resumed"},
+			{got: EventCancellationRequested.String(), want: "cancellation-requested"},
+			{got: EventInstanceCancelled.String(), want: "instance-cancelled"},
+			{got: EventInstanceCompleted.String(), want: "instance-completed"},
+			{got: EventInstanceFailed.String(), want: "instance-failed"},
+			{got: EventInstanceTerminated.String(), want: "instance-terminated"},
+			{got: EventDefinitionMigrated.String(), want: "definition-migrated"},
+			{got: EventContinuedAsNew.String(), want: "continued-as-new"},
+			{got: EventActivityScheduled.String(), want: "activity-scheduled"},
+			{got: EventActivityAttemptStarted.String(), want: "activity-attempt-started"},
+			{got: EventActivityAttemptSucceeded.String(), want: "activity-attempt-succeeded"},
+			{got: EventActivityAttemptFailed.String(), want: "activity-attempt-failed"},
+			{got: EventActivityAttemptUnknown.String(), want: "activity-attempt-unknown"},
+			{got: EventActivityRetryScheduled.String(), want: "activity-retry-scheduled"},
+			{got: EventTimerScheduled.String(), want: "timer-scheduled"},
+			{got: EventTimerFired.String(), want: "timer-fired"},
+			{got: EventSignalReceived.String(), want: "signal-received"},
+			{got: EventCompensationScheduled.String(), want: "compensation-scheduled"},
+			{got: EventCompensationAttemptStarted.String(), want: "compensation-attempt-started"},
+			{got: EventCompensationAttemptSucceeded.String(), want: "compensation-attempt-succeeded"},
+			{got: EventCompensationAttemptFailed.String(), want: "compensation-attempt-failed"},
+			{got: EventCompensationAttemptUnknown.String(), want: "compensation-attempt-unknown"},
+			{got: EventCompensationRetryScheduled.String(), want: "compensation-retry-scheduled"},
+			{got: EventCompensationManuallyResolved.String(), want: "compensation-manually-resolved"},
+			{got: EventOperatorCommandRecorded.String(), want: "operator-command-recorded"},
+			{got: EventRaceWon.String(), want: "race-won"},
+			{got: EventChildScheduled.String(), want: "child-scheduled"},
+			{got: EventChildCompleted.String(), want: "child-completed"},
+			{got: EventChildFailed.String(), want: "child-failed"},
+			{got: EventChildStartAttempted.String(), want: "child-start-attempted"},
+			{got: EventChildStarted.String(), want: "child-started"},
+			{got: EventChildStartFailed.String(), want: "child-start-failed"},
+			{got: EventChildStartUnknown.String(), want: "child-start-unknown"},
+			{got: EventChildStartRetryScheduled.String(), want: "child-start-retry-scheduled"},
+			{got: EventKind(0).String(), want: ""},
+			{got: EventKind(255).String(), want: ""},
+		},
+		"InstanceStatus": {
+			{got: StatusRunning.String(), want: "running"},
+			{got: StatusPaused.String(), want: "paused"},
+			{got: StatusCancelling.String(), want: "cancelling"},
+			{got: StatusCompleted.String(), want: "completed"},
+			{got: StatusFailed.String(), want: "failed"},
+			{got: StatusCancelled.String(), want: "cancelled"},
+			{got: StatusTerminated.String(), want: "terminated"},
+			{got: StatusContinuedAsNew.String(), want: "continued-as-new"},
+			{got: InstanceStatus(0).String(), want: ""},
+			{got: InstanceStatus(255).String(), want: ""},
+		},
+		"WorkKind": {
+			{got: WorkActivity.String(), want: "activity"},
+			{got: WorkTimer.String(), want: "timer"},
+			{got: WorkChild.String(), want: "child"},
+			{got: WorkPublication.String(), want: "publication"},
+			{got: WorkReconciliation.String(), want: "reconciliation"},
+			{got: WorkCompensation.String(), want: "compensation"},
+			{got: WorkKind(0).String(), want: ""},
+			{got: WorkKind(255).String(), want: ""},
+		},
+		"OrchestrationDecisionKind": {
+			{got: OrchestrationScheduled.String(), want: "scheduled"},
+			{got: OrchestrationWaiting.String(), want: "waiting"},
+			{got: OrchestrationCompleted.String(), want: "completed"},
+			{got: OrchestrationFailed.String(), want: "failed"},
+			{got: OrchestrationRecorded.String(), want: "recorded"},
+			{got: OrchestrationDecisionKind(0).String(), want: ""},
+			{got: OrchestrationDecisionKind(255).String(), want: ""},
+		},
+		"WorkDecisionKind": {
+			{got: WorkComplete.String(), want: "complete"},
+			{got: WorkRetryDecision.String(), want: "retry"},
+			{got: WorkDeadLetterDecision.String(), want: "dead-letter"},
+			{got: WorkDecisionKind(0).String(), want: ""},
+			{got: WorkDecisionKind(255).String(), want: ""},
+		},
+		"WorkerEventKind": {
+			{got: WorkerClaimFailed.String(), want: "claim-failed"},
+			{got: WorkerProcessingFailed.String(), want: "processing-failed"},
+			{got: WorkerLeaseLost.String(), want: "lease-lost"},
+			{got: WorkerWorkClaimed.String(), want: "work-claimed"},
+			{got: WorkerWorkReadmitted.String(), want: "work-readmitted"},
+			{got: WorkerProcessingStarted.String(), want: "processing-started"},
+			{got: WorkerLeaseRenewed.String(), want: "lease-renewed"},
+			{got: WorkerCompleted.String(), want: "completed"},
+			{got: WorkerRetryScheduled.String(), want: "retry-scheduled"},
+			{got: WorkerDeadLettered.String(), want: "dead-lettered"},
+			{got: WorkerEventKind(0).String(), want: ""},
+			{got: WorkerEventKind(255).String(), want: ""},
+		},
+		"WorkDisposition": {
+			{got: WorkRetry.String(), want: "retry"},
+			{got: WorkDeadLetter.String(), want: "dead-letter"},
+			{got: WorkDisposition(0).String(), want: ""},
+			{got: WorkDisposition(255).String(), want: ""},
+		},
+		"ActivityOutcomeKind": {
+			{got: ActivitySucceeded.String(), want: "succeeded"},
+			{got: ActivityFailed.String(), want: "failed"},
+			{got: ActivityUnknown.String(), want: "unknown"},
+			{got: ActivityOutcomeKind(0).String(), want: ""},
+			{got: ActivityOutcomeKind(255).String(), want: ""},
+		},
+		"ActivityProgressStatus": {
+			{got: ActivityProgressReady.String(), want: "ready"},
+			{got: ActivityProgressRunning.String(), want: "running"},
+			{got: ActivityProgressSucceeded.String(), want: "succeeded"},
+			{got: ActivityProgressFailed.String(), want: "failed"},
+			{got: ActivityProgressUnknown.String(), want: "unknown"},
+			{got: ActivityProgressRetryWaiting.String(), want: "retry-waiting"},
+			{got: ActivityProgressStatus(0).String(), want: ""},
+			{got: ActivityProgressStatus(255).String(), want: ""},
+		},
+		"CompensationProgressStatus": {
+			{got: CompensationReady.String(), want: "ready"},
+			{got: CompensationRunning.String(), want: "running"},
+			{got: CompensationSucceeded.String(), want: "succeeded"},
+			{got: CompensationFailed.String(), want: "failed"},
+			{got: CompensationUnknown.String(), want: "unknown"},
+			{got: CompensationRetryWaiting.String(), want: "retry-waiting"},
+			{got: CompensationManuallyResolved.String(), want: "manually-resolved"},
+			{got: CompensationProgressStatus(0).String(), want: ""},
+			{got: CompensationProgressStatus(255).String(), want: ""},
+		},
+		"TimerProgressStatus": {
+			{got: TimerWaiting.String(), want: "waiting"},
+			{got: TimerFired.String(), want: "fired"},
+			{got: TimerProgressStatus(0).String(), want: ""},
+			{got: TimerProgressStatus(255).String(), want: ""},
+		},
+		"InstanceListSelection": {
+			{got: ListActiveInstances.String(), want: "active"},
+			{got: ListArchivedInstances.String(), want: "archived"},
+			{got: ListAllInstances.String(), want: "all"},
+			{got: InstanceListSelection(0).String(), want: ""},
+			{got: InstanceListSelection(255).String(), want: ""},
+		},
+		"TransitionReconciliationOutcome": {
+			{got: TransitionMissing.String(), want: "missing"},
+			{got: TransitionCommitted.String(), want: "committed"},
+			{got: TransitionConflicting.String(), want: "conflicting"},
+			{got: TransitionReconciliationOutcome(0).String(), want: ""},
+			{got: TransitionReconciliationOutcome(255).String(), want: ""},
+		},
+		"ChildStartOutcomeKind": {
+			{got: ChildStarted.String(), want: "started"},
+			{got: ChildStartFailed.String(), want: "failed"},
+			{got: ChildStartUnknown.String(), want: "unknown"},
+			{got: ChildStartOutcomeKind(0).String(), want: ""},
+			{got: ChildStartOutcomeKind(255).String(), want: ""},
+		},
+		"ChildProgressStatus": {
+			{got: ChildScheduled.String(), want: "scheduled"},
+			{got: ChildSucceeded.String(), want: "succeeded"},
+			{got: ChildFailed.String(), want: "failed"},
+			{got: ChildStartRunning.String(), want: "start-running"},
+			{got: ChildActive.String(), want: "active"},
+			{got: ChildStartFailedStatus.String(), want: "start-failed"},
+			{got: ChildStartUnknownStatus.String(), want: "start-unknown"},
+			{got: ChildStartRetryWaiting.String(), want: "start-retry-waiting"},
+			{got: ChildProgressStatus(0).String(), want: ""},
+			{got: ChildProgressStatus(255).String(), want: ""},
+		},
+		"StoreCommitOutcome": {
+			{got: StoreCommitUnknown.String(), want: "unknown"},
+			{got: StoreCommitNotCommitted.String(), want: "not-committed"},
+			{got: StoreCommitCommitted.String(), want: "committed"},
+			{got: StoreCommitOutcome(255).String(), want: ""},
+		},
+	}
+	for typ, cases := range tests {
+		seen := make(map[string]bool, len(cases))
+		for _, test := range cases {
+			if test.got != test.want {
+				t.Errorf("%s String() = %q, want %q", typ, test.got, test.want)
+			}
+			if test.want != "" && seen[test.want] {
+				t.Errorf("%s has duplicate name %q", typ, test.want)
+			}
+			seen[test.want] = true
+		}
+	}
+}

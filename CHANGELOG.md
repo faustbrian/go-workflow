@@ -5,7 +5,29 @@ and releases use Semantic Versioning.
 
 ## Unreleased
 
+### Added
+
+- Add the `workflowtest` package: an in-memory `Store` implementing
+  `TransitionStore`, `ActivityExecutionStore` and `WorkStore` with the
+  PostgreSQL adapter's sequence, idempotency and lease-fencing rules, a
+  manual `Clock`, and a `Harness` that admits instances and drives activity
+  and compensation work through the production worker and processors, with
+  `StubActivity`, `AssertStepCompleted`, `AssertCompensated` and
+  `AssertStatus`.
+- Add `ActivityStep(name, target, options...)` with `WithTimeout`,
+  `WithPayloadLimits`, `WithRetry` and `WithCompensation`, filling the
+  documented `DefaultActivityTimeout`, `DefaultActivityPayloadLimit` and
+  `DefaultActivityRetry()`. The defaults are part of definition
+  fingerprints, so they are frozen for v3.
+- Add `String` to every public kind, status and outcome enum.
+- Add the "Your first workflow" guide and shrink the durable compensation
+  recipe from 292 to 150 lines by using `workflowtest.Store`.
+
 ### Changed
+
+- Enum values now format with `%v` and `%s` as their stable lowercase names,
+  such as `activity-scheduled`, instead of numbers. Code that parsed the
+  numeric `%v` output must use `%d`.
 
 - List every enum value explicitly in the history, child, compensation,
   definition, orchestration, operator, store and worker switches for the

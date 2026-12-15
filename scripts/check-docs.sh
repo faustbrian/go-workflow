@@ -7,7 +7,8 @@ required=(
     LICENSE SECURITY.md SUPPORT.md docs/README.md docs/architecture.md
     docs/operations.md docs/reference.md docs/troubleshooting.md
     docs/verification.md docs/migration-v2.md docs/migration-v3.md docs/threat-model-v1.md
-    docs/threat-model-v2.md docs/threat-model-v3.md example_test.go durable_compensation_example_test.go
+    docs/threat-model-v2.md docs/threat-model-v3.md docs/first-workflow.md
+    example_test.go durable_compensation_example_test.go
     postgres/durable_compensation_recipe_integration_test.go
 )
 
@@ -33,7 +34,8 @@ go run "${quickstart}/main.go"
 
 for package in \
     github.com/faustbrian/go-workflow/v3 \
-    github.com/faustbrian/go-workflow/v3/postgres; do
+    github.com/faustbrian/go-workflow/v3/postgres \
+    github.com/faustbrian/go-workflow/v3/workflowtest; do
     go doc "${package}" >/dev/null
 done
 
