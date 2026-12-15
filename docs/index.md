@@ -10,6 +10,7 @@ certify every current main revision or a deployed application.
 ## Choose and adopt
 
 - [Documentation](README.md).
+- [Your first workflow](first-workflow.md).
 - [Architecture and guarantees](architecture.md).
 - [V2 migration](migration-v2.md).
 - [V3 migration](migration-v3.md).

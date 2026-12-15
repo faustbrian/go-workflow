@@ -48,6 +48,8 @@ composition alone does not establish a release or production deployment.
   commands.
 - `github.com/faustbrian/go-workflow/v3/postgres` provides the pgx-backed store and
   ordered schema migrations inside the same module and release tag.
+- `github.com/faustbrian/go-workflow/v3/workflowtest` provides an in-memory
+  store, a manual clock and a test harness with saga assertions.
 
 Use Workflow when a process needs durable history, external activities,
 retries, compensation, timers, signals, fenced workers, and crash recovery.
@@ -98,9 +100,11 @@ func main() {
 }
 ```
 
-The equivalent
+`workflow.ActivityStep("reserve", "inventory.reserve")` builds the same step
+with documented defaults. The equivalent
 [`Example_durableOrchestration`](example_test.go) compiles and runs in the
-documentation gate.
+documentation gate. [Your first workflow](docs/first-workflow.md) walks
+through activities, a worker, compensation and a `workflowtest` saga test.
 
 ### Durable compensation and recovery recipe
 
@@ -146,6 +150,7 @@ wait for `Worker.Run` to return, and close the application-owned store last.
 - [Documentation index](docs/README.md)
 - [Durable compensation and recovery recipe](durable_compensation_example_test.go)
 - [PostgreSQL durability and shutdown proof](postgres/durable_compensation_recipe_integration_test.go)
+- [Your first workflow](docs/first-workflow.md)
 - [Architecture and package boundaries](docs/architecture.md)
 - [API and lifecycle reference](docs/reference.md)
 - [Operations, recovery, capacity, and security](docs/operations.md)

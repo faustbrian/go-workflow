@@ -7,6 +7,8 @@
 
 - [Root README](../README.md): status, installation, package map, selection,
   quick start, and contract summary.
+- [Your first workflow](first-workflow.md): definition, activity
+  registration, worker run, compensation, and testing with `workflowtest`.
 - [API and lifecycle reference](reference.md): construction, defaults,
   ownership, cancellation, concurrency, shutdown, and errors.
 - [Architecture](architecture.md): durable history, orchestration,
