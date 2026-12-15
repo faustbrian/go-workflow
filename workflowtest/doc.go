@@ -19,7 +19,13 @@
 //	h.AssertCompensated("order-42", "reserve")
 //	h.AssertStatus("order-42", workflow.StatusFailed)
 //
-// The harness supports activity steps and their compensations. Timer,
-// signal, child, parallel, race and approval steps, and reconciliation of
-// unknown outcomes, fail the test with a message naming the unsupported work.
+// The harness executes activity steps and their compensations. A signal,
+// approval or race step, an unknown activity outcome, or an unsettled
+// compensation leaves Run returning the running instance so the test can act
+// on it. Timer and child work and parallel admission fail the test with a
+// message naming the unsupported work.
+//
+// Activity.Execute enforces each attempt's deadline against the process wall
+// clock, not the manual clock. The harness clock therefore starts at the
+// current wall time by default, and advancing it only moves deadlines later.
 package workflowtest

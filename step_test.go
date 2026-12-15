@@ -44,7 +44,7 @@ func TestActivityStepOptions(t *testing.T) {
 	}
 	wantCompensation := workflow.CompensationSpec{
 		Target: "inventory.release", Timeout: workflow.DefaultActivityTimeout,
-		ResultLimit: workflow.DefaultActivityPayloadLimit, Retry: workflow.DefaultActivityRetry,
+		ResultLimit: workflow.DefaultActivityPayloadLimit, Retry: workflow.DefaultActivityRetry(),
 	}
 	if got.Compensation == nil || *got.Compensation != wantCompensation {
 		t.Fatalf("WithCompensation() = %+v, want %+v", got.Compensation, wantCompensation)

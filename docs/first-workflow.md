@@ -17,7 +17,8 @@ them, so a changed definition needs a new version.
 
 `ActivityStep` fills documented defaults: a one-minute attempt timeout,
 64 KiB input and result limits, and three attempts backing off from one
-second to one minute. Options override them.
+second to one minute. Options override them. The defaults are part of the
+definition fingerprint, so they are frozen for v3.
 
 ```go
 orders, err := workflow.NewDefinition(workflow.DefinitionSpec{
@@ -103,7 +104,8 @@ creates.
 go-workflow never compensates automatically: a saga's rollback order and
 trigger are application policy. When a step fails, schedule compensation for
 each completed step, usually in reverse order, while the instance is still
-running, and commit the failure afterwards.
+running. Commit the failure after every compensation has succeeded or been
+manually resolved: a terminal instance can no longer record a resolution.
 
 ```go
 reserved, _ := instance.Activity("reserve")
@@ -124,8 +126,11 @@ which records a manual disposition, as the recovery recipe shows.
 
 `workflowtest` provides an in-memory store, a manual clock and a harness that
 drives an instance through the same worker and processors. With
-`CompensateOnFailure`, it applies the reverse-order policy from step 4.
-Retries advance the manual clock instead of sleeping.
+`CompensateOnFailure`, it applies the reverse-order policy from step 4, and
+it leaves the instance running when a compensation fails or is unknown, so
+the test can record a resolution and run again. Retries advance the manual
+clock instead of sleeping. Activity attempt deadlines still use the process
+wall clock, so the harness clock starts at the current time.
 
 ```go
 func TestOrderSagaReleasesReservation(t *testing.T) {
@@ -148,6 +153,9 @@ func TestOrderSagaReleasesReservation(t *testing.T) {
 
 The runnable version is `TestSagaCompensatesFirstStepWhenSecondFails` in
 [workflowtest/saga_test.go](../workflowtest/saga_test.go). The harness
-supports activity steps and their compensations; timers, signals, children,
-parallel branches and reconciliation fail the test with a message naming the
-unsupported work.
+executes activity steps and their compensations. A signal, approval or race
+step, an unknown outcome or an unsettled compensation makes `Run` return the
+running instance; timer and child work and parallel admission fail the test
+with a message naming the unsupported work. Handlers must report problems
+through their outcome: `t.Fatal` inside a handler stops only the worker
+goroutine and makes `Run` wait forever.

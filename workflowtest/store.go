@@ -57,13 +57,24 @@ type WorkRecord struct {
 
 // Store is an in-memory workflow store for tests. It implements
 // workflow.TransitionStore, workflow.ActivityExecutionStore and
-// workflow.WorkStore with the same sequence, idempotency, replay-validation
-// and lease-fencing rules as the PostgreSQL adapter, and is safe for
-// concurrent use. It is not durable and must not be used in production.
+// workflow.WorkStore and is safe for concurrent use. It is not durable and
+// must not be used in production.
+//
+// Like the PostgreSQL adapter, it enforces the expected sequence and the
+// instance's pinned definition reference, replays an exact transition
+// idempotently, rejects a reused transition ID with different content, and
+// fences every lease mutation by owner, token and expiry. It differs in four
+// ways: it replays the complete next history on every commit and rejects an
+// invalid one, where PostgreSQL trusts constructor validation; it claims
+// strictly oldest-available first, with no per-tenant fairness ranking; it
+// never returns StoreCommitUnknown, because nothing is committed after a
+// failure; and a reused work ID fails with ErrInvalidStoreRequest instead of
+// a driver uniqueness error.
 type Store struct {
 	mu          sync.Mutex
 	definitions *workflow.Registry
 	histories   map[string][]workflow.HistoryEvent
+	pins        map[string]workflow.DefinitionReference
 	transitions map[string]string
 	work        map[string]*storedWork
 }
@@ -90,6 +101,7 @@ func NewStore(definitions *workflow.Registry) *Store {
 	return &Store{
 		definitions: definitions,
 		histories:   make(map[string][]workflow.HistoryEvent),
+		pins:        make(map[string]workflow.DefinitionReference),
 		transitions: make(map[string]string),
 		work:        make(map[string]*storedWork),
 	}
@@ -114,11 +126,16 @@ func (store *Store) Commit(ctx context.Context, transition workflow.Transition) 
 		return workflow.NewStoreCommitError(workflow.StoreCommitNotCommitted, workflow.ErrDuplicateTransition)
 	}
 	history := store.histories[transition.InstanceID()]
-	if transition.ExpectedSequence() != uint64(len(history)) {
+	if len(history) == 0 && transition.ExpectedSequence() > 0 {
+		return workflow.NewStoreCommitError(workflow.StoreCommitNotCommitted, workflow.ErrStoreNotFound)
+	}
+	if transition.ExpectedSequence() != uint64(len(history)) ||
+		(len(history) > 0 && transition.Definition() != store.pins[transition.InstanceID()]) {
 		return workflow.NewStoreCommitError(workflow.StoreCommitNotCommitted, workflow.ErrStoreConflict)
 	}
 	next := append(slices.Clone(history), transition.Events()...)
-	if _, err := workflow.Replay(store.definitions, next); err != nil {
+	replayed, err := workflow.Replay(store.definitions, next)
+	if err != nil {
 		return workflow.NewStoreCommitError(workflow.StoreCommitNotCommitted, err)
 	}
 	for _, work := range transition.Work() {
@@ -128,6 +145,8 @@ func (store *Store) Commit(ctx context.Context, transition workflow.Transition) 
 		}
 	}
 	store.histories[transition.InstanceID()] = next
+	// A committed EventDefinitionMigrated moves the pin to the migrated target.
+	store.pins[transition.InstanceID()] = replayed.Definition()
 	for _, work := range transition.Work() {
 		store.work[work.ID()] = &storedWork{work: work, state: WorkReady, availableAt: work.AvailableAt()}
 	}
@@ -135,7 +154,9 @@ func (store *Store) Commit(ctx context.Context, transition workflow.Transition) 
 	return nil
 }
 
-// History returns one validated forward page of an instance's history.
+// History returns one validated forward page of an instance's history. A
+// cursor at or past the last event returns an empty page, as PostgreSQL does;
+// an unknown instance returns ErrStoreNotFound.
 func (store *Store) History(ctx context.Context, query workflow.HistoryQuery) (workflow.HistoryPage, error) {
 	if err := ctx.Err(); err != nil {
 		return workflow.HistoryPage{}, err
@@ -146,11 +167,14 @@ func (store *Store) History(ctx context.Context, query workflow.HistoryQuery) (w
 	store.mu.Lock()
 	history := store.histories[query.InstanceID()]
 	store.mu.Unlock()
-	if len(history) == 0 || query.AfterSequence() > uint64(len(history)) {
+	if len(history) == 0 {
 		return workflow.HistoryPage{}, workflow.ErrStoreNotFound
 	}
-	// #nosec G115 -- AfterSequence was just bounded by len(history), so it fits int.
-	start := int(query.AfterSequence())
+	start := len(history)
+	if query.AfterSequence() < uint64(len(history)) {
+		// #nosec G115 -- AfterSequence is below len(history), so it fits int.
+		start = int(query.AfterSequence())
+	}
 	end := min(start+int(query.Limit()), len(history))
 	return workflow.NewHistoryPage(query, history[start:end], end < len(history))
 }
@@ -181,6 +205,12 @@ func (store *Store) ReconcileTransition(
 // incrementing attempts and fencing tokens. Work past its deadline is never
 // claimed, and lease expiry is clamped to the work deadline.
 func (store *Store) Claim(ctx context.Context, request workflow.WorkClaimRequest) ([]workflow.WorkLease, error) {
+	return store.claim(ctx, request, "")
+}
+
+// claim leases due work like Claim, limited to one instance when instanceID
+// is not empty.
+func (store *Store) claim(ctx context.Context, request workflow.WorkClaimRequest, instanceID string) ([]workflow.WorkLease, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -194,7 +224,7 @@ func (store *Store) Claim(ctx context.Context, request workflow.WorkClaimRequest
 	for _, record := range store.work {
 		due := (record.state == WorkReady && !record.availableAt.After(now)) ||
 			(record.state == WorkLeased && !record.expiresAt.After(now))
-		if due && record.work.Deadline().After(now) {
+		if due && record.work.Deadline().After(now) && (instanceID == "" || record.work.InstanceID() == instanceID) {
 			candidates = append(candidates, record)
 		}
 	}
@@ -338,14 +368,15 @@ func (store *Store) Work(instanceID string) []WorkRecord {
 	return records
 }
 
-// nextAvailable returns the earliest future admission time of ready work
-// that is still before its deadline.
-func (store *Store) nextAvailable(now time.Time) (time.Time, bool) {
+// nextAvailable returns the earliest future admission time of one instance's
+// ready work that is still before its deadline.
+func (store *Store) nextAvailable(instanceID string, now time.Time) (time.Time, bool) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 	var next time.Time
 	for _, record := range store.work {
-		if record.state != WorkReady || !record.availableAt.After(now) || !record.work.Deadline().After(record.availableAt) {
+		if record.work.InstanceID() != instanceID || record.state != WorkReady ||
+			!record.availableAt.After(now) || !record.work.Deadline().After(record.availableAt) {
 			continue
 		}
 		if next.IsZero() || record.availableAt.Before(next) {

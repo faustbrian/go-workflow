@@ -17,7 +17,8 @@ and releases use Semantic Versioning.
 - Add `ActivityStep(name, target, options...)` with `WithTimeout`,
   `WithPayloadLimits`, `WithRetry` and `WithCompensation`, filling the
   documented `DefaultActivityTimeout`, `DefaultActivityPayloadLimit` and
-  `DefaultActivityRetry`.
+  `DefaultActivityRetry()`. The defaults are part of definition
+  fingerprints, so they are frozen for v3.
 - Add `String` to every public kind, status and outcome enum.
 - Add the "Your first workflow" guide and shrink the durable compensation
   recipe from 292 to 150 lines by using `workflowtest.Store`.

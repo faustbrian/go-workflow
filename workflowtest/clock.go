@@ -30,16 +30,16 @@ func (clock *Clock) Now() time.Time {
 	return clock.now
 }
 
-// Advance moves time forward by a nonnegative duration and fires due timers.
-// A negative duration panics, because a workflow clock must not move back.
+// Advance moves time forward by a nonnegative duration and fires due timers,
+// under one lock. A negative duration panics, because a workflow clock must
+// not move back.
 func (clock *Clock) Advance(duration time.Duration) {
 	if duration < 0 {
 		panic("workflowtest: clock cannot move backwards")
 	}
 	clock.mu.Lock()
-	target := clock.now.Add(duration)
-	clock.mu.Unlock()
-	clock.AdvanceTo(target)
+	defer clock.mu.Unlock()
+	clock.moveTo(clock.now.Add(duration))
 }
 
 // AdvanceTo moves time to target and fires due timers. A target before the
@@ -47,7 +47,11 @@ func (clock *Clock) Advance(duration time.Duration) {
 func (clock *Clock) AdvanceTo(target time.Time) {
 	clock.mu.Lock()
 	defer clock.mu.Unlock()
-	target = target.Round(0).UTC()
+	clock.moveTo(target.Round(0).UTC())
+}
+
+// moveTo requires clock.mu.
+func (clock *Clock) moveTo(target time.Time) {
 	if target.After(clock.now) {
 		clock.now = target
 	}

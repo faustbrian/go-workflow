@@ -143,6 +143,118 @@ func TestRunAdvancesTheClockThroughRetries(t *testing.T) {
 	}
 }
 
+func TestUnsettledCompensationLeavesTheInstanceRunning(t *testing.T) {
+	t.Parallel()
+
+	orders := ordersDefinition(t)
+	h := workflowtest.New(t, workflowtest.Config{Definitions: []workflow.Definition{orders}, CompensateOnFailure: true})
+	h.StubActivity("inventory.reserve", succeeded)
+	h.StubActivity("payments.charge", declined)
+	h.StubActivity("inventory.release", workflow.ActivityOutcomeSpec{Kind: workflow.ActivityUnknown, Code: "release-unknown"})
+	h.Start("order-1", orders, nil)
+
+	waiting := h.Run("order-1")
+	release, _ := waiting.Compensation("reserve")
+	if waiting.Status() != workflow.StatusRunning || release.Status() != workflow.CompensationUnknown {
+		t.Fatalf("Run() = %s with compensation %s, want running and unknown", waiting.Status(), release.Status())
+	}
+
+	resolution, err := workflow.NewOperatorCompensationResolution(workflow.OperatorCompensationResolutionSpec{
+		CommandID: "resolve-release", Instance: waiting, Definition: orders, StepName: "reserve",
+		Actor: "operator-7", Reason: "manual-reconciliation", Code: "accepted-loss",
+		OccurredAt: h.Clock().Now(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Store().Commit(context.Background(), resolution); err != nil {
+		t.Fatal(err)
+	}
+	final := h.Run("order-1")
+	resolved, _ := final.Compensation("reserve")
+	if final.Status() != workflow.StatusFailed || resolved.Status() != workflow.CompensationManuallyResolved {
+		t.Fatalf("Run() after resolution = %s with compensation %s, want failed and manually-resolved", final.Status(), resolved.Status())
+	}
+	if h.Calls("inventory.release") != 1 {
+		t.Fatalf("release ran %d times, want once", h.Calls("inventory.release"))
+	}
+}
+
+func TestSagaCompensatesInReverseOrder(t *testing.T) {
+	t.Parallel()
+
+	trip, err := workflow.NewDefinition(workflow.DefinitionSpec{
+		Name: "trip", Version: "1", Mode: workflow.Orchestration,
+		Steps: []workflow.StepSpec{
+			workflow.ActivityStep("flight", "flights.book", workflow.WithCompensation(workflow.CompensationSpec{Target: "flights.cancel"})),
+			workflow.ActivityStep("hotel", "hotels.book", workflow.WithCompensation(workflow.CompensationSpec{Target: "hotels.cancel"})),
+			workflow.ActivityStep("car", "cars.book"),
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := workflowtest.New(t, workflowtest.Config{Definitions: []workflow.Definition{trip}, CompensateOnFailure: true})
+	for _, target := range []string{"flights.book", "hotels.book", "flights.cancel", "hotels.cancel"} {
+		h.StubActivity(target, succeeded)
+	}
+	h.StubActivity("cars.book", workflow.ActivityOutcomeSpec{Kind: workflow.ActivityFailed, Code: "sold-out"})
+	h.Start("trip-1", trip, nil)
+	final := h.Run("trip-1")
+
+	h.AssertStatus("trip-1", workflow.StatusFailed)
+	h.AssertCompensated("trip-1", "flight")
+	h.AssertCompensated("trip-1", "hotel")
+	flight, _ := final.Compensation("flight")
+	hotel, _ := final.Compensation("hotel")
+	if hotel.ScheduledSequence() >= flight.ScheduledSequence() {
+		t.Fatalf("hotel compensation at %d, flight at %d, want hotel first", hotel.ScheduledSequence(), flight.ScheduledSequence())
+	}
+	var compensated []string
+	for _, progress := range final.Compensations() {
+		compensated = append(compensated, progress.StepName())
+	}
+	if strings.Join(compensated, ",") != "hotel,flight" {
+		t.Fatalf("Compensations() order = %v, want hotel then flight", compensated)
+	}
+}
+
+func TestRunOnlyProcessesItsOwnInstance(t *testing.T) {
+	t.Parallel()
+
+	orders := ordersDefinition(t)
+	h := workflowtest.New(t, workflowtest.Config{Definitions: []workflow.Definition{orders}})
+	h.StubActivity("inventory.reserve", succeeded)
+	h.StubActivity("payments.charge", succeeded)
+	h.Start("order-1", orders, nil)
+	h.Start("order-2", orders, nil)
+	h.Run("order-1")
+
+	h.AssertStatus("order-1", workflow.StatusCompleted)
+	if _, ran := h.Instance("order-2").Activity("reserve"); ran {
+		t.Fatal("running order-1 processed order-2")
+	}
+	h.Run("order-2")
+	h.AssertStatus("order-2", workflow.StatusCompleted)
+}
+
+func TestRunReturnsWhileWaitingOnASignal(t *testing.T) {
+	t.Parallel()
+
+	approval, err := workflow.NewDefinition(workflow.DefinitionSpec{
+		Name: "approval", Version: "1", Mode: workflow.Orchestration,
+		Steps: []workflow.StepSpec{{Name: "approved", Kind: workflow.StepSignal, Target: "manager.approved", Timeout: time.Hour, InputLimit: 64}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := workflowtest.New(t, workflowtest.Config{Definitions: []workflow.Definition{approval}})
+	h.Start("request-1", approval, nil)
+	if final := h.Run("request-1"); final.Status() != workflow.StatusRunning {
+		t.Fatalf("Run() = %s, want running while waiting on the signal", final.Status())
+	}
+}
+
 func TestRunReturnsWhileWaitingOnAnUnknownOutcome(t *testing.T) {
 	t.Parallel()
 

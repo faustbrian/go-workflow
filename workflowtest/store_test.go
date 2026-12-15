@@ -185,8 +185,12 @@ func TestStoreHistoryPages(t *testing.T) {
 	if err != nil || len(page.Events()) != 1 || page.HasMore() {
 		t.Fatalf("History(last page) = %d events, more %t, %v", len(page.Events()), page.HasMore(), err)
 	}
-	if _, err := fixture.store.History(ctx, query(3, 10)); !errors.Is(err, workflow.ErrStoreNotFound) {
-		t.Fatalf("History(past end) error = %v", err)
+	for _, after := range []uint64{2, 3} {
+		page, err = fixture.store.History(ctx, query(after, 10))
+		if err != nil || len(page.Events()) != 0 || page.HasMore() || page.NextAfterSequence() != after {
+			t.Fatalf("History(after %d) = %d events, more %t, next %d, %v, want an empty page",
+				after, len(page.Events()), page.HasMore(), page.NextAfterSequence(), err)
+		}
 	}
 	missing, err := workflow.NewHistoryQuery(workflow.HistoryQuerySpec{InstanceID: "missing", Limit: 1})
 	if err != nil {
@@ -374,5 +378,49 @@ func TestStoreDeadLettersAndDeadlines(t *testing.T) {
 		if got := state.String(); got != want {
 			t.Errorf("WorkState(%d).String() = %q, want %q", state, got, want)
 		}
+	}
+}
+
+func TestStoreCommitEnforcesDefinitionPinAndExistence(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	orders := ordersDefinition(t)
+	other, err := workflow.NewDefinition(workflow.DefinitionSpec{
+		Name: "orders", Version: "2", Mode: workflow.Orchestration,
+		Steps: []workflow.StepSpec{workflow.ActivityStep("reserve", "inventory.reserve")},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry, err := workflow.CompileDefinitions(orders, other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixture := storeFixture{store: workflowtest.NewStore(registry), definition: orders, now: time.Now().UTC()}
+	paused := func(instanceID string, reference workflow.DefinitionReference) workflow.Transition {
+		event, err := workflow.NewHistoryEvent(workflow.HistoryEventSpec{
+			Sequence: 2, InstanceID: instanceID, Kind: workflow.EventInstancePaused, OccurredAt: fixture.now,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		transition, err := workflow.NewTransition(workflow.TransitionSpec{
+			ID: "pause-" + instanceID + "-" + reference.Version(), InstanceID: instanceID,
+			ExpectedSequence: 1, Definition: reference, Events: []workflow.HistoryEvent{event},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return transition
+	}
+
+	notCommitted(t, fixture.store.Commit(ctx, paused("order-1", orders.Reference())), workflow.ErrStoreNotFound)
+	if err := fixture.store.Commit(ctx, fixture.start(t, "order-1")); err != nil {
+		t.Fatal(err)
+	}
+	notCommitted(t, fixture.store.Commit(ctx, paused("order-1", other.Reference())), workflow.ErrStoreConflict)
+	if err := fixture.store.Commit(ctx, paused("order-1", orders.Reference())); err != nil {
+		t.Fatalf("Commit(pinned definition) error = %v", err)
 	}
 }

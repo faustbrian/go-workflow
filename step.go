@@ -2,6 +2,9 @@ package workflow
 
 import "time"
 
+// The ActivityStep defaults are part of every definition fingerprint built
+// with them, so they are frozen for v3: changing one would change the
+// fingerprint of an unchanged definition and strand running instances.
 const (
 	// DefaultActivityTimeout is the attempt timeout ActivityStep selects.
 	DefaultActivityTimeout = time.Minute
@@ -10,9 +13,12 @@ const (
 	DefaultActivityPayloadLimit uint32 = 64 << 10
 )
 
-// DefaultActivityRetry is the retry policy ActivityStep selects: three
-// attempts, starting at one second and doubling up to one minute.
-var DefaultActivityRetry = RetryPolicy{MaxAttempts: 3, InitialDelay: time.Second, MaxDelay: time.Minute}
+// DefaultActivityRetry returns the retry policy ActivityStep selects: three
+// attempts, starting at one second and doubling up to one minute. It is a
+// function so callers cannot change the frozen default.
+func DefaultActivityRetry() RetryPolicy {
+	return RetryPolicy{MaxAttempts: 3, InitialDelay: time.Second, MaxDelay: time.Minute}
+}
 
 // StepOption adjusts one StepSpec built by ActivityStep.
 type StepOption func(*StepSpec)
@@ -26,7 +32,7 @@ func ActivityStep(name, target string, options ...StepOption) StepSpec {
 	step := StepSpec{
 		Name: name, Kind: StepActivity, Target: target,
 		Timeout: DefaultActivityTimeout, InputLimit: DefaultActivityPayloadLimit,
-		ResultLimit: DefaultActivityPayloadLimit, Retry: DefaultActivityRetry,
+		ResultLimit: DefaultActivityPayloadLimit, Retry: DefaultActivityRetry(),
 	}
 	for _, option := range options {
 		if option != nil {
@@ -65,7 +71,7 @@ func WithCompensation(compensation CompensationSpec) StepOption {
 		compensation.ResultLimit = DefaultActivityPayloadLimit
 	}
 	if compensation.Retry == (RetryPolicy{}) {
-		compensation.Retry = DefaultActivityRetry
+		compensation.Retry = DefaultActivityRetry()
 	}
 	return func(step *StepSpec) {
 		owned := compensation

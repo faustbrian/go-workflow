@@ -37,7 +37,10 @@ type Config struct {
 	// CompensateOnFailure makes Run compensate every succeeded step that
 	// declares compensation, in reverse definition order, before it commits a
 	// failed terminal outcome. Each compensation receives its step's result as
-	// input. Without it, Run commits the failure directly. go-workflow itself
+	// input. Run commits the failure only after every compensation has
+	// succeeded or been manually resolved; otherwise it returns the running
+	// instance, so a test can commit NewOperatorCompensationResolution and run
+	// again. Without it, Run commits the failure directly. go-workflow itself
 	// never compensates automatically; this models the application's saga policy.
 	CompensateOnFailure bool
 }
@@ -46,6 +49,10 @@ type Config struct {
 // compensation work through the production Worker and processors, against a
 // Store and a manual Clock. Methods fail the test on any error, so test code
 // needs no error handling. A Harness is not safe for concurrent use.
+//
+// Handlers run on a worker goroutine, so they must report problems through
+// their ActivityOutcome: calling t.Fatal or t.FailNow inside a handler stops
+// only that goroutine and makes Run wait forever.
 type Harness struct {
 	t                   testing.TB
 	store               *Store
@@ -123,9 +130,11 @@ func (harness *Harness) Store() *Store { return harness.store }
 func (harness *Harness) Clock() *Clock { return harness.clock }
 
 // StubActivity registers a handler for target that always returns outcome,
-// replacing any handler with that name. A target declared as a step's
-// compensation is stubbed as a compensation; any other target as a forward
-// activity. It fails the test on an invalid outcome.
+// replacing any handler with that name. A target declared as any step's
+// compensation is stubbed only as a compensation, even if a step also uses it
+// as a forward activity; register such a forward handler through
+// Config.Activities. Any other target is stubbed as a forward activity. It
+// fails the test on an invalid outcome.
 func (harness *Harness) StubActivity(target string, outcome workflow.ActivityOutcomeSpec) {
 	harness.t.Helper()
 	fixed, err := workflow.NewActivityOutcome(outcome)
@@ -214,10 +223,14 @@ func (harness *Harness) Instance(instanceID string) workflow.Instance {
 
 // Run drives instanceID until it reaches a terminal status or waits on
 // something the harness cannot supply. It commits each orchestration
-// decision, processes due work through the production processors, and when
-// only future work remains, such as a retry, advances the manual clock to it.
-// It returns the replayed instance; a running status means the instance is
-// waiting. See Config.CompensateOnFailure for failed outcomes.
+// decision, processes the instance's due work through the production
+// processors, and when only future work remains, such as a retry, advances the
+// shared manual clock to it. Work it schedules is admissible for 24 hours of
+// manual time. It returns the replayed instance; a running status means the
+// instance is waiting, for example on a signal, an approval, an unknown
+// activity outcome or an unsettled compensation. Timer and child work, and
+// parallel admission, fail the test. See Config.CompensateOnFailure for failed
+// outcomes.
 func (harness *Harness) Run(instanceID string) workflow.Instance {
 	harness.t.Helper()
 	for range harnessMaxSteps {
@@ -231,12 +244,17 @@ func (harness *Harness) Run(instanceID string) workflow.Instance {
 		case workflow.OrchestrationScheduled, workflow.OrchestrationRecorded, workflow.OrchestrationCompleted:
 			harness.commitTransition(instanceID, decision.Kind().String(), decision.Transition())
 		case workflow.OrchestrationFailed:
-			if harness.compensateOnFailure && harness.compensate(instance, definition) {
-				continue
+			if harness.compensateOnFailure {
+				if harness.compensate(instance, definition) {
+					continue
+				}
+				if !compensationsSettled(instance, definition) {
+					return instance
+				}
 			}
 			harness.commitTransition(instanceID, decision.Kind().String(), decision.Transition())
 		case workflow.OrchestrationWaiting:
-			if harness.drain() || harness.advanceToNextWork() {
+			if harness.drain(instanceID) || harness.advanceToNextWork(instanceID) {
 				continue
 			}
 			return instance
@@ -302,15 +320,33 @@ func (harness *Harness) compensate(instance workflow.Instance, definition workfl
 		}
 		harness.commitTransition(instance.ID(), "compensate", transition)
 		scheduled = true
-		for harness.drain() || harness.advanceToNextWork() {
+		for harness.drain(instance.ID()) || harness.advanceToNextWork(instance.ID()) {
 		}
 		instance = harness.Instance(instance.ID())
 	}
 	return scheduled
 }
 
-// drain claims and processes all due work and reports whether it processed any.
-func (harness *Harness) drain() bool {
+// compensationsSettled reports whether every succeeded step that declares
+// compensation has a compensation that succeeded or was manually resolved.
+func compensationsSettled(instance workflow.Instance, definition workflow.Definition) bool {
+	for _, step := range definition.Steps() {
+		progress, exists := instance.Activity(step.Name)
+		if step.Compensation == nil || !exists || progress.Status() != workflow.ActivityProgressSucceeded {
+			continue
+		}
+		compensation, _ := instance.Compensation(step.Name)
+		if compensation.Status() != workflow.CompensationSucceeded &&
+			compensation.Status() != workflow.CompensationManuallyResolved {
+			return false
+		}
+	}
+	return true
+}
+
+// drain claims and processes the instance's due work and reports whether it
+// processed any. Other instances' work stays untouched.
+func (harness *Harness) drain(instanceID string) bool {
 	harness.t.Helper()
 	worker := harness.worker()
 	processed := false
@@ -322,7 +358,7 @@ func (harness *Harness) drain() bool {
 		if err != nil {
 			harness.t.Fatalf("workflowtest: claim request: %v", err)
 		}
-		leases, err := harness.store.Claim(context.Background(), request)
+		leases, err := harness.store.claim(context.Background(), request, instanceID)
 		if err != nil {
 			harness.t.Fatalf("workflowtest: claim work: %v", err)
 		}
@@ -352,8 +388,8 @@ func (harness *Harness) failOnDeadLetter(work workflow.PendingWork) {
 	}
 }
 
-func (harness *Harness) advanceToNextWork() bool {
-	next, exists := harness.store.nextAvailable(harness.clock.Now())
+func (harness *Harness) advanceToNextWork(instanceID string) bool {
+	next, exists := harness.store.nextAvailable(instanceID, harness.clock.Now())
 	if !exists {
 		return false
 	}
