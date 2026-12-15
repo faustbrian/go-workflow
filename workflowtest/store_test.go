@@ -262,7 +262,7 @@ func TestStoreLeasesAreFenced(t *testing.T) {
 		t.Fatal(err)
 	}
 	renewed, err := fixture.store.Renew(ctx, renewal)
-	if err != nil || !renewed.ExpiresAt().Equal(fixture.now.Add(20 * time.Minute)) {
+	if err != nil || !renewed.ExpiresAt().Equal(fixture.now.Add(20*time.Minute)) {
 		t.Fatalf("Renew() = %v, %v, want expiry clamped to the deadline", renewed.ExpiresAt(), err)
 	}
 

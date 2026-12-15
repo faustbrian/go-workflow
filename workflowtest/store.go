@@ -149,6 +149,7 @@ func (store *Store) History(ctx context.Context, query workflow.HistoryQuery) (w
 	if len(history) == 0 || query.AfterSequence() > uint64(len(history)) {
 		return workflow.HistoryPage{}, workflow.ErrStoreNotFound
 	}
+	// #nosec G115 -- AfterSequence was just bounded by len(history), so it fits int.
 	start := int(query.AfterSequence())
 	end := min(start+int(query.Limit()), len(history))
 	return workflow.NewHistoryPage(query, history[start:end], end < len(history))

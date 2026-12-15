@@ -228,7 +228,9 @@ func TestHarnessRejectsInvalidSetup(t *testing.T) {
 		want string
 	}{
 		"duplicate definitions": {
-			run:  func(tb testing.TB) { workflowtest.New(tb, workflowtest.Config{Definitions: []workflow.Definition{orders, orders}}) },
+			run: func(tb testing.TB) {
+				workflowtest.New(tb, workflowtest.Config{Definitions: []workflow.Definition{orders, orders}})
+			},
 			want: "compile definitions",
 		},
 		"duplicate handlers": {
