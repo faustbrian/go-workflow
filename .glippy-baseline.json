@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "rule_id": "missing-enum-map-key",
+      "path": "child_internal_test.go",
+      "message_key": "missing-keys",
+      "source_fingerprint": "658b2a9f72dbf3a4a1068aca6c1ee2ba3dfa84e3f37224dbf5e6aaf14c336ddd",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "operator_work_internal_test.go",
+      "message_key": "nil-field-access",
+      "source_fingerprint": "b72d4eaf78ac5a5ac9f9fe5447d63bbbbc1ce3f53b9a3a0ca3e22efeb4f6accb",
+      "count": 2
+    },
+    {
+      "rule_id": "nil-context",
+      "path": "worker_test.go",
+      "message_key": "nil-context",
+      "source_fingerprint": "e20ace2c36e22e54b39f5da22b0dcfcaca043786b45aa68c1e839789348eb6ba",
+      "count": 1
+    }
+  ]
+}
