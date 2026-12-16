@@ -16,10 +16,45 @@
       "count": 2
     },
     {
+      "rule_id": "context/no-background",
+      "path": "postgres/store.go",
+      "message_key": "nobackground",
+      "source_fingerprint": "83cfd591d093d4a9ca0d346740b81cda8912b765c0096dec0455ea94eec75122",
+      "count": 1
+    },
+    {
+      "rule_id": "context/no-background",
+      "path": "worker.go",
+      "message_key": "nobackground",
+      "source_fingerprint": "583cf30713532eca8a5d7071439d4aa3aee91c823546b0b360951a7a9cb3af51",
+      "count": 1
+    },
+    {
       "rule_id": "nil-context",
       "path": "worker_test.go",
       "message_key": "nil-context",
       "source_fingerprint": "e20ace2c36e22e54b39f5da22b0dcfcaca043786b45aa68c1e839789348eb6ba",
+      "count": 1
+    },
+    {
+      "rule_id": "lifecycle/no-process-control",
+      "path": "workflowtest/clock.go",
+      "message_key": "noprocesscontrol",
+      "source_fingerprint": "072eacf203ee85d1649d1dc0646e860e730e31ceea63ff3dc0898a17558cc6f8",
+      "count": 1
+    },
+    {
+      "rule_id": "context/no-background",
+      "path": "workflowtest/harness.go",
+      "message_key": "nobackground",
+      "source_fingerprint": "1be3ac4e4d24a622e3ea35f7c8c9272744ca2fc090044bc45f43a642289ee67f",
+      "count": 2
+    },
+    {
+      "rule_id": "context/no-background",
+      "path": "workflowtest/harness.go",
+      "message_key": "nobackground",
+      "source_fingerprint": "27013fe99ec15ff9cda380191d847743de220ae5612d89aac314eb23d3c79f3b",
       "count": 1
     }
   ]
