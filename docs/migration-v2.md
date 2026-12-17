@@ -19,8 +19,8 @@ before allocating defensive copies. Published v1.0.0 at
 This correction is not backported to v1.0.0. Source identity alone does not
 establish a published or supported release.
 
-Historical v1 API baseline bytes remain in `api/baseline.txt`; current v2 API
-checks use `api/v2-baseline.txt`. The public declarations are preserved except
+Historical v1 and v2 API declarations remain available at their release tags.
+The public declarations are preserved except
 for nominal import identity. Existing durable records and definition versions
 must still obey the established replay and rolling-deployment contracts.
 
@@ -32,15 +32,10 @@ consumer cohorts still use their original nominal identities; they are not
 silently rewritten. Coordination inventory alone is not proof of adopted
 imports or a compatible public consumer.
 
-Shared CI retains the published Tools v1.7.1 workflow pin. Tools/v2 is not yet
-published. The explicit `security_diagnostic` dispatch instead builds immutable,
-reviewed development tooling for native security qualification and then runs
-the existing actual-public PostgreSQL/Kafka composition. This is not a Tools
-release, release rehearsal or substitute for ordinary CI. It leaves published
-tool/checksum pins and fail-closed Required jobs unchanged. Private reporting
-and source-model residual ownership remain described in [SECURITY.md](../SECURITY.md).
+Private reporting and source-model residual ownership remain described in
+[SECURITY.md](../SECURITY.md).
 
-`make -f verification/package.mk interoperability` selects explicit candidate
+`scripts/check-interoperability.sh candidate` selects explicit candidate
 composition before tagging:
 only its disposable non-releasable fixture replaces Workflow with the exact
 owning module. The script's default and explicit `public` modes instead require

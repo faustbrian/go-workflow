@@ -19,11 +19,6 @@ v1.0.0 declares Go 1.26.6 and remains a distinct source and type identity.
 Use published stable tags from the [release list](https://github.com/faustbrian/go-workflow/releases),
 not `main`, as release identities. See [v3 migration guidance](docs/migration-v3.md).
 
-For ecosystem-wide design and selection guidance, see the versioned
-[Golib ecosystem index](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/README.md)
-and its
-[Persistence and durability family](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/design-language.md#package-families-and-selection).
-
 ## Adoption entry points
 
 The root module is `github.com/faustbrian/go-workflow/v3` (stable).
@@ -165,15 +160,9 @@ wait for `Worker.Run` to return, and close the application-owned store last.
 
 Use Go 1.27.2 for development; the public minimum remains Go 1.27.0.
 `GOWORK=off go test ./...` runs untagged tests and deterministic fuzz seeds.
-With the checksum-verified public `golib` v2.1.3 release, `make check` and
-`make ci` run bounded local checks, including named worker lifecycle assertions.
-These Make routes retain the `integration` tag and need PostgreSQL via
-`WORKFLOW_POSTGRES_URL` or Docker/Testcontainers. Base-free local checks do not
-run active fuzz; choose a focused 2s target explicitly, or use changed-source CI's
-selected smoke. Optional one-package mutation and explicit full/release routes
-are documented in [CONTRIBUTING.md](CONTRIBUTING.md#verification).
-`make check-full` retains the original full campaigns and online specification
-validation; ordinary scheduled CI remains bounded.
+Run `scripts/check.sh` for the same checks CI runs; it sets the `integration`
+tag and needs PostgreSQL via `WORKFLOW_POSTGRES_URL` or Docker/Testcontainers.
+See [CONTRIBUTING.md](CONTRIBUTING.md#verification) for details.
 
 ## License
 
