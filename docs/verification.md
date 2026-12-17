@@ -54,8 +54,7 @@ deliveries reach durable dead-letter handling before source acknowledgement.
 Those transport-owned checks complement, rather than weaken or duplicate, the
 core workflow persistence boundary.
 
-Before publication, `make -f verification/package.mk interoperability` runs
-`scripts/check-interoperability.sh candidate`: its disposable non-releasable
+Before publication, CI runs `scripts/check-interoperability.sh candidate`: its disposable non-releasable
 module replaces only Workflow with the exact owning source. The script defaults
 to `public`; explicit `public` has the same strict no-replacement behavior and
 uses the published v3.0.0 after release. That actual public consumer is a separate
@@ -105,15 +104,11 @@ verification does not execute these recovery assertions.
 ## Ordinary and full routes
 
 `GOWORK=off go test ./...` runs untagged tests and deterministic fuzz seeds.
-`make check` and `make ci` use the checksum-verified public verifier's bounded
-local route, with one named worker shutdown/join and race-winner run under the
-race detector. The Make routes retain the catalog's `integration` tag, so the
-PostgreSQL tests use `WORKFLOW_POSTGRES_URL` or Docker/Testcontainers. Base-free
-local checks do not run active fuzz; select a native target with `-fuzztime=2s`
-for development, or use changed-source CI's selected smoke. Ordinary scheduled
-CI is also bounded. `make ci` validates specification structure offline;
-`make check-full` explicitly checks authoritative sources online and retains
-the original full operations and budgets.
+`scripts/check.sh` runs the same checks as CI, with every test under the race
+detector. It sets the `integration` tag, so the PostgreSQL tests use
+`WORKFLOW_POSTGRES_URL` or Docker/Testcontainers. Local checks do not run
+active fuzz; select a native target with `-fuzztime=2s` for development. CI
+runs a 10000-iteration smoke for every fuzz target.
 
 ## Release gates
 
@@ -123,7 +118,7 @@ license, SBOM, fuzz, exact viable mutation kills, documentation, API,
 conformance, interoperability, benchmarks, and clean-consumer build proof. Go
 commands use a disposable task-owned build cache.
 
-`make -f verification/package.mk soak` runs a bounded accelerated continue-as-new
+`scripts/check-soak.sh` runs a bounded accelerated continue-as-new
 replay and worker-churn audit. Its default 72 batches advance the deterministic workflow clock by one
 hour each, exercising three days of logical execution without waiting three
 wall-clock days. Each batch processes 128 deterministic replays and 64 leased

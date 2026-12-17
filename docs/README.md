@@ -45,6 +45,3 @@
 - [Support](../SUPPORT.md)
 - [Security reporting](../SECURITY.md)
 - [License](../LICENSE)
-
-The versioned [Golib ecosystem index](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/README.md)
-locates this module in the Persistence and durability family.

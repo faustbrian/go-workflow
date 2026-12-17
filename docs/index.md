@@ -1,6 +1,6 @@
 # workflow documentation map
 
-[Repository README](../README.md) · [Current Golib portal](https://github.com/faustbrian/go-library-tools/blob/main/docs/ecosystem/README.md) · [Published ecosystem snapshot](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/README.md)
+[Repository README](../README.md)
 
 This map links package-owned adoption and operational guidance. Start with
 the repository README for purpose, installation, and ownership boundaries.
@@ -26,7 +26,6 @@ certify every current main revision or a deployed application.
 
 ## Maintainer, specification, and evidence references
 
-- [Source documentation audit](source-documentation-audit.md).
 - [Verification strategy](verification.md).
 
 ## Related next steps
